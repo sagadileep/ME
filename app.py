@@ -453,9 +453,12 @@ elif state.step == "done":
                 "if you want your answers deleted.")
 
     st.divider()
-    st.write("Want ME to explain you in plain words? This sends your answers to an AI service (Google Gemini).")
-    ai_ok = st.checkbox("Yes, send my answers to the AI")
-    if st.button("Explain me", disabled=not ai_ok):
+    st.subheader("Get your personal portrait", anchor=False)
+    st.write("ME puts what it noticed about you into plain words: your personality, how you decide, "
+             "what matters to you, and why it guessed what it guessed.")
+    st.caption("To write it, ME sends your first name and your game answers to an AI service (Google Gemini).")
+    ai_ok = st.checkbox("Okay, send them to write my portrait")
+    if st.button("Show me my portrait", disabled=not ai_ok):
         test_lines = []
         for q, row in zip(state.questions, state.test_rows):
             text_of = {option["id"]: option["text"] for option in q["options"]}
