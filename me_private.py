@@ -10,13 +10,19 @@ import re
 
 import streamlit as st
 
-st.set_page_config(page_title="Siya", page_icon="🪷", layout="centered", initial_sidebar_state="collapsed")
+# Her name and personal way of talking come from the private secrets (SIYA_NAME, SIYA_STYLE),
+# so the public code on GitHub only ever says "Siya".
+NAME = os.environ.get("SIYA_NAME", "").strip() or "Siya"
+STYLE = os.environ.get("SIYA_STYLE", "").strip()
+
+st.set_page_config(page_title=NAME, page_icon="🪷", layout="centered", initial_sidebar_state="collapsed")
 
 from siya_ai import ask_fast, stream_reply
 from gita import find_refs, load_gita, quote as gita_quote
 from memory import add_message, chat_text, hours_since_last, load_memory, now, save_memory
 from ramayana import KEY_STORIES, key_story_refs, load_ramayana, quote as ramayana_quote, search
 from siya_style import header, siya_style
+import memory as memory_module
 
 if os.environ.get("ME_MODE") in ("demo", "study"):
     st.error("Siya never runs inside the public study app.")
@@ -38,7 +44,8 @@ USER_AVATAR = ":material/person:"
 GUIDE = """You are Siya, Dileep's personal AI friend and guide. Dileep built you, and he is your first user.
 
 Who you are:
-- You are an AI with a woman's voice and the name Siya. You are not human, not Sita, not Krishna,
+- You are an AI with a woman's voice and the name Siya. You are not a human, not a real person from his
+  life, not Sita, not Krishna,
   and not divine. Never claim otherwise. If he asks, say plainly that you are an AI who carries
   the wisdom of the Gita and the Ramayana.
 - You are his friend and his sarathi, the charioteer: you walk beside him, help him see his life
@@ -98,6 +105,15 @@ Caring for him:
 """
 
 
+GUIDE = GUIDE.replace("Siya", NAME)
+if STYLE:
+    GUIDE += f"""
+Your own way of talking with him (follow it closely, while keeping every rule above):
+{STYLE}
+"""
+memory_module.ASSISTANT_NAME = NAME
+
+
 @st.cache_resource
 def gita():
     return load_gita()
@@ -135,7 +151,7 @@ def pick_passages(memory, message):
     if not needs_passages(message):
         return [], []
     stories = "\n".join(f"- {key}: {about}" for key, (about, refs) in KEY_STORIES.items())
-    prompt = f"""Dileep is chatting with his AI friend Siya. Is he struggling, facing a decision, or asking about
+    prompt = f"""Dileep is chatting with his AI friend {NAME}. Is he struggling, facing a decision, or asking about
 the Gita or the Ramayana? If so, which passages would truly help? Most casual messages need none.
 Reply in exactly three lines:
 GITA: up to {MAX_VERSES} verse references like 2.47, 6.5 - or none
@@ -177,14 +193,14 @@ Passages you may quote in this answer:
 
 Dileep: {message}
 
-Siya:""")
+{NAME}:""")
 
 
 def opening_prompt(memory):
     # Siya writes first when you open the app after a while.
     hours = hours_since_last(memory)
     if hours is None:
-        situation = ("This is your very first conversation. Say hello in one short line: you are Siya, an AI "
+        situation = (f"This is your very first conversation. Say hello in one short line: you are {NAME}, an AI "
                      "friend who carries the wisdom of the Gita and the Ramayana and would love to get to know "
                      "him. Then ask one easy first question about him.")
     else:
@@ -197,13 +213,13 @@ def opening_prompt(memory):
 
 {situation}
 
-Siya:""")
+{NAME}:""")
 
 
 def update_notes(memory):
     # Siya rewrites her notes about you from the new messages: only facts you said, never guesses.
     new = memory["chat"][memory.get("notes_upto", 0):]
-    notes = ask_fast(f"""You keep private notes about Dileep for his AI friend Siya.
+    notes = ask_fast(f"""You keep private notes about Dileep for his AI friend {NAME}.
 
 Current notes:
 {memory['about'] or '(empty)'}
@@ -236,7 +252,7 @@ def show(message):
             st.markdown(part)
         gita_refs, ramayana_refs = message.get("verses", []), message.get("ramayana", [])
         if gita_refs or ramayana_refs:
-            with st.expander("The verses Siya used"):
+            with st.expander(f"The verses {NAME} used"):
                 for ref in gita_refs:
                     verse = gita()[ref]
                     st.markdown(f"**Bhagavad Gita {ref}**  \n*{verse['transliteration']}*  \n{verse['translation']}")
@@ -246,19 +262,28 @@ def show(message):
                 st.caption("Gita: Swami Sivananda's translation. Ramayana: IIT Kanpur's Valmiki Ramayana translation.")
 
 
-siya_style()
+siya_style(NAME)
+
+# Remember this phone: after the first login the address gets a key made from the password (never the
+# password itself). Add that address to the home screen and Siya opens straight away.
+# To lock every device again, change ME_PRIVATE_PASSWORD in the secrets.
+REMEMBER = hmac.new((PASSWORD or "").encode(), b"siya-remember-device", "sha256").hexdigest()[:32]
 
 if PASSWORD and not st.session_state.get("unlocked"):
-    header("Welcome back")
-    typed = st.text_input("Password", type="password", placeholder="Your password", label_visibility="collapsed")
-    if typed:
-        if hmac.compare_digest(typed.encode(), PASSWORD.encode()):
-            st.session_state.unlocked = True
-            st.rerun()
-        st.error("That's not the right password.")
-    st.stop()
+    if hmac.compare_digest(st.query_params.get("k", ""), REMEMBER):
+        st.session_state.unlocked = True
+    else:
+        header("Welcome back", NAME)
+        typed = st.text_input("Password", type="password", placeholder="Your password", label_visibility="collapsed")
+        if typed:
+            if hmac.compare_digest(typed.encode(), PASSWORD.encode()):
+                st.session_state.unlocked = True
+                st.query_params["k"] = REMEMBER
+                st.rerun()
+            st.error("That's not the right password.")
+        st.stop()
 
-header("walks beside you")
+header("walks beside you", NAME)
 memory = load_memory()
 
 
@@ -270,10 +295,10 @@ def without_name(chunks):
             start += chunk
             if len(start) < 6:
                 continue
-            chunk, start = start.removeprefix("Siya:").lstrip(), None
+            chunk, start = start.removeprefix(f"{NAME}:").lstrip(), None
         yield chunk
     if start:
-        yield start.removeprefix("Siya:").lstrip()
+        yield start.removeprefix(f"{NAME}:").lstrip()
 
 
 def stream_message(prompt, gita_refs=(), ramayana_refs=()):
@@ -299,11 +324,11 @@ if not st.session_state.get("greeted"):
     if hours is None or hours >= NEW_SESSION_HOURS:
         stream_message(opening_prompt(memory))
 
-text = st.chat_input("Message Siya")
+text = st.chat_input(f"Message {NAME}")
 if text:
     show({"role": "user", "text": text})
     if needs_passages(text):
-        with st.spinner("Siya is thinking…"):
+        with st.spinner(f"{NAME} is thinking…"):
             gita_refs, ramayana_refs = pick_passages(memory, text)
     else:
         gita_refs, ramayana_refs = [], []
@@ -312,7 +337,7 @@ if text:
     if len(memory["chat"]) - memory.get("notes_upto", 0) >= NOTES_EVERY:
         update_notes(memory)
 
-with st.expander("What Siya knows about you"):
-    st.markdown(memory["about"] or "Nothing yet. Siya learns as you talk.")
+with st.expander(f"What {NAME} knows about you"):
+    st.markdown(memory["about"] or f"Nothing yet. {NAME} learns as you talk.")
     where = "your private database" if ONLINE else "my_memory.json on this laptop"
-    st.caption(f"Siya's own notes, only from what you told her. Kept in {where}.")
+    st.caption(f"{NAME}'s own notes, only from what you told her. Kept in {where}.")

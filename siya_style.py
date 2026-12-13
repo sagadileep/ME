@@ -1,6 +1,9 @@
 # Siya - the look: a calm, dark, premium chat
 # Only this app uses it; the public study app keeps its own light ME look.
 
+import html
+import json
+
 import streamlit as st
 import streamlit.components.v1 as components
 
@@ -144,33 +147,44 @@ html, body, .stApp, .stApp p, .stApp li, .stApp label, .stApp input, .stApp text
 # Tells the phone's browser to colour its status bar and home-screen app dark, and names the app "Siya".
 THEME_SCRIPT = """
 <script>
-const head = window.parent.document.head;
-function setMeta(name, content) {{
-  let tag = head.querySelector(`meta[name="${{name}}"]`);
-  if (!tag) {{ tag = window.parent.document.createElement("meta"); tag.name = name; head.appendChild(tag); }}
-  tag.content = content;
+// Online, Streamlit runs the app inside a frame of its own page, so colour every layer up to the top one.
+function paint(win) {{
+  const doc = win.document, head = doc.head;
+  function setMeta(name, content) {{
+    let tag = head.querySelector(`meta[name="${{name}}"]`);
+    if (!tag) {{ tag = doc.createElement("meta"); tag.name = name; head.appendChild(tag); }}
+    tag.content = content;
+  }}
+  setMeta("theme-color", "{night}");
+  setMeta("apple-mobile-web-app-capable", "yes");
+  setMeta("mobile-web-app-capable", "yes");
+  setMeta("apple-mobile-web-app-status-bar-style", "black-translucent");
+  setMeta("apple-mobile-web-app-title", "Siya");
+  doc.title = "Siya";
+  doc.documentElement.style.background = "{night}";
+  doc.documentElement.style.colorScheme = "dark";
+  if (doc.body) doc.body.style.background = "{night}";
 }}
-setMeta("theme-color", "{night}");
-setMeta("apple-mobile-web-app-capable", "yes");
-setMeta("mobile-web-app-capable", "yes");
-setMeta("apple-mobile-web-app-status-bar-style", "black-translucent");
-setMeta("apple-mobile-web-app-title", "Siya");
-window.parent.document.documentElement.style.background = "{night}";
-window.parent.document.body.style.background = "{night}";
+let win = window.parent;
+while (true) {{
+  try {{ paint(win); }} catch (e) {{ break; }}   // a page from another address cannot be changed
+  if (win === win.parent) break;
+  win = win.parent;
+}}
 </script>
 """.format(**COLORS)
 
 
-def siya_style():
+def siya_style(name="Siya"):
     st.markdown(CSS, unsafe_allow_html=True)
-    components.html(THEME_SCRIPT, height=0)
+    components.html(THEME_SCRIPT.replace('"Siya"', json.dumps(name)), height=0)
 
 
-def header(tagline):
+def header(tagline, name="Siya"):
     st.markdown(
         f"""<div class="siya-header">
   <div class="siya-mark">🪷</div>
-  <div class="siya-name">Siya</div>
+  <div class="siya-name">{html.escape(name)}</div>
   <div class="siya-tag">{tagline}</div>
   <div class="siya-rule"></div>
 </div>""",

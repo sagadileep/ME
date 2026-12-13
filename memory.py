@@ -77,6 +77,9 @@ def hours_since_last(memory):
     return (current - last).total_seconds() / 3600
 
 
+ASSISTANT_NAME = "Siya"   # the app sets the name it shows
+
+
 def chat_text(messages):
-    names = {"user": "Dileep", "assistant": "Siya"}
+    names = {"user": "Dileep", "assistant": ASSISTANT_NAME}
     return "\n".join(f"[{m['time']}] {names[m['role']]}: {m['text']}" for m in messages) or "(no messages yet)"
