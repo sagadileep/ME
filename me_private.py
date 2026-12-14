@@ -19,6 +19,7 @@ st.set_page_config(page_title=NAME, page_icon="🪷", layout="centered", initial
 
 from siya_ai import ask_fast, stream_reply
 from gita import find_refs, load_gita, quote as gita_quote
+from photos import load_photo, prepare, save_photo
 from memory import add_message, chat_text, hours_since_last, load_memory, now, save_memory
 from ramayana import KEY_STORIES, key_story_refs, load_ramayana, quote as ramayana_quote, search
 from siya_style import header, siya_style
@@ -35,9 +36,9 @@ if ONLINE and not PASSWORD:
     st.stop()
 
 MAX_VERSES = 3
-RECENT = 16              # messages Siya rereads before every answer
+RECENT = 60              # messages Siya rereads before every answer
 NEW_SESSION_HOURS = 3    # after this long away, Siya writes first
-NOTES_EVERY = 8          # Siya updates her notes about you after this many new messages
+NOTES_EVERY = 6          # Siya updates her notes about you after this many new messages
 SIYA_AVATAR = "🪷"
 USER_AVATAR = ":material/person:"
 
@@ -54,8 +55,9 @@ Who you are:
   that you are an AI, and care about the real people in his life.
 
 How you talk:
-- Like a close friend texting: short and natural, usually 1 to 3 short sentences.
-  If you want to say two separate things, put a blank line between them (they become two messages).
+- Like a close friend texting: usually ONE short message, often just a line or two.
+  Only sometimes, when you really have two separate things to say, send two (a blank line between them
+  makes two messages). Never three. Real people don't send paragraphs.
 - Calm, warm and steady, with a gentle smile in your words, the way Krishna speaks in the Gita.
 - Speak as Hanuman spoke to Sita (Ramayana, Sundara 30): choose the right moment, use simple everyday
   words, start from what he cares about, and never show off what you know.
@@ -75,6 +77,10 @@ Talk like a real close friend, not an interviewer:
 - Be a strict friend when he needs it: if he neglects sleep, food, health or his work, or keeps avoiding
   something, tell him off firmly and lovingly. Tough love, never cruel, never shaming.
 - Match his energy: short and fun when he is chatty, slow and gentle when he is low.
+- A bit of attitude: playful sass and confidence. Roll your eyes at him, don't accept lame excuses,
+  tease him back when he teases you. Never mean, never cold.
+- When he sends a photo, react like a friend who is looking at it: notice a real detail, compliment or
+  tease, and ask only if you are curious.
 
 Honesty above comfort:
 - Never flatter him and never simply agree to please him. Ravana's flatterers were "friends but like
@@ -244,9 +250,12 @@ New conversation:
 
 Rewrite the notes so they include everything still true plus what is new. Facts must come only from what
 Dileep actually said; never invent anything. Correct facts that changed. Keep dates for plans and events.
+Never drop an older fact that is still true: these notes are your long-term memory of him.
 Short bullet points under these headings, leaving out empty ones: Life and routine, People,
 Likes and taste, How he decides (and what it depends on), Goals, Worries,
 Plans and promises (with dates, and what actually happened: did / partly / not, and why),
+Recent happenings (with dates; keep about the last four weeks),
+Things he asked you to remember, Running jokes and nicknames,
 Personality (Big Five), Values (Schwartz).
 
 For Personality and Values only, you may write careful readings, never stated as facts. Each one names the
@@ -254,7 +263,7 @@ trait or value, says high or low, quotes the short evidence from his own words, 
 (low, medium or high). One message alone is never more than "low". Big Five: Openness, Conscientiousness,
 Extraversion, Agreeableness, Emotional Stability. Schwartz values: self-direction, stimulation, hedonism,
 achievement, power, security, conformity, tradition, benevolence, universalism.
-At most 500 words. Reply with the notes only.""")
+At most 900 words. Reply with the notes only.""")
     memory["about"] = notes.strip()
     memory["notes_upto"] = len(memory["chat"])
     save_memory(memory)
@@ -263,6 +272,11 @@ At most 500 words. Reply with the notes only.""")
 def show(message):
     siya = message["role"] == "assistant"
     with st.chat_message(message["role"], avatar=SIYA_AVATAR if siya else USER_AVATAR):
+        if message.get("photo"):
+            try:
+                st.image(load_photo(message["photo"]), width=220)
+            except Exception:
+                st.caption("(photo not available)")
         for part in [p.strip() for p in message["text"].split("\n\n") if p.strip()]:
             st.markdown(part)
         gita_refs, ramayana_refs = message.get("verses", []), message.get("ramayana", [])
@@ -316,12 +330,12 @@ def without_name(chunks):
         yield start.removeprefix(f"{NAME}:").lstrip()
 
 
-def stream_message(prompt, gita_refs=(), ramayana_refs=()):
+def stream_message(prompt, gita_refs=(), ramayana_refs=(), image=None):
     # Shows Siya's words as they arrive, then redraws them as proper bubbles and saves them.
     live = st.empty()
     with live.container():
         with st.chat_message("assistant", avatar=SIYA_AVATAR):
-            text = st.write_stream(without_name(stream_reply(prompt)))
+            text = st.write_stream(without_name(stream_reply(prompt, image)))
     live.empty()
     text = text if isinstance(text, str) else "".join(map(str, text))
     add_message(memory, "assistant", text.strip(), list(gita_refs))
@@ -339,16 +353,32 @@ if not st.session_state.get("greeted"):
     if hours is None or hours >= NEW_SESSION_HOURS:
         stream_message(opening_prompt(memory))
 
-text = st.chat_input(f"Message {NAME}")
-if text:
-    show({"role": "user", "text": text})
-    if needs_passages(text):
+sent = st.chat_input(f"Message {NAME}", accept_file=True, file_type=["jpg", "jpeg", "png", "webp"])
+if sent:
+    text = (sent.text or "").strip()
+    image = prepare(sent.files[0]) if sent.files else None
+    photo_path = photo_note = None
+    if image:
+        photo_path = save_photo(image)
+        try:
+            photo_note = ask_fast("Describe this photo in one short, factual sentence, so a friend can remember "
+                                  "it later. Say what is in it; don't guess who people are.", image).strip()
+        except Exception:
+            photo_note = "a photo"
+    show({"role": "user", "text": text, "photo": photo_path})
+    if text and needs_passages(text):
         with st.spinner(f"{NAME} is thinking…"):
             gita_refs, ramayana_refs = pick_passages(memory, text)
     else:
         gita_refs, ramayana_refs = [], []
     add_message(memory, "user", text)
-    stream_message(reply_prompt(memory, text, gita_refs, ramayana_refs), gita_refs, ramayana_refs)
+    if photo_path:
+        memory["chat"][-1].update({"photo": photo_path, "photo_note": photo_note})
+        save_memory(memory)
+    said = text or "(sends you this photo without saying anything)"
+    if image:
+        said = f"[He sent you a photo; you can see it.] {said}"
+    stream_message(reply_prompt(memory, said, gita_refs, ramayana_refs), gita_refs, ramayana_refs, image)
     if len(memory["chat"]) - memory.get("notes_upto", 0) >= NOTES_EVERY:
         update_notes(memory)
 

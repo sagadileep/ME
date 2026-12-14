@@ -77,6 +77,14 @@ html, body, .stApp, .stApp p, .stApp li, .stApp label, .stApp input, .stApp text
 }}
 [data-testid="stChatMessageContent"] p {{ font-size: 15.5px; line-height: 1.5; margin: 0 !important; }}
 
+/* Photos in the chat: rounded like the bubbles; yours on the right */
+[data-testid="stChatMessageContent"] [data-testid="stImage"] img {{
+  border-radius: 18px; border: 1px solid var(--line);
+}}
+[data-testid="stChatMessage"]:has([aria-label="Chat message from user"]) [data-testid="stFullScreenFrame"] {{
+  display: flex; justify-content: flex-end; width: 100%;
+}}
+
 /* "The verses Siya used": a small, quiet pill under the bubble */
 [data-testid="stChatMessageContent"] [data-testid="stExpander"] {{ margin-top: 2px; width: fit-content !important; min-width: 220px; }}
 [data-testid="stChatMessageContent"] [data-testid="stExpander"] details {{

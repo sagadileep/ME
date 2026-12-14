@@ -82,4 +82,10 @@ ASSISTANT_NAME = "Siya"   # the app sets the name it shows
 
 def chat_text(messages):
     names = {"user": "Dileep", "assistant": ASSISTANT_NAME}
-    return "\n".join(f"[{m['time']}] {names[m['role']]}: {m['text']}" for m in messages) or "(no messages yet)"
+    lines = []
+    for m in messages:
+        text = m["text"]
+        if m.get("photo_note"):
+            text = f"[sent a photo: {m['photo_note']}] {text}".strip()
+        lines.append(f"[{m['time']}] {names[m['role']]}: {text}")
+    return "\n".join(lines) or "(no messages yet)"
