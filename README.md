@@ -91,4 +91,4 @@ Target: a working prototype by **14 February 2027**.
 
 ---
 
-*Built by [Dileep](https://github.com/sagadileep). Feedback and ideas are welcome via GitHub issues.*
+*Built by [Saga Dileep Sai](https://github.com/sagadileep). Feedback and ideas are welcome via GitHub issues.*
