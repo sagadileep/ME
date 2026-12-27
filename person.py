@@ -107,7 +107,8 @@ class Profile:
             print(f"Gap in {name}: says {says}, chooses like {does}")
 
 if __name__ == "__main__":
-    for name in ["Dileep", "Keerthi", "Lokesh M"]:
+    name = input("Whose profile? ").strip().title()
+    for name in [name]:
         person = Profile(name)
         person.load()
         person.summary()

@@ -19,13 +19,15 @@ A live web app ([itsme-ai.streamlit.app](https://itsme-ai.streamlit.app)) and a 
 3. **A blind test.** The player answers; only then are ME's guesses revealed, each with its reason (the "Why Chain").
 
 ### 2. Siya: a private AI friend and guide
-A personal chat companion, currently used only by its builder as a long-term, one-person study.
+A personal chat companion, used daily by its builder as a long-term, one-person (N-of-1) study of how well an AI can come to know someone.
 
-- Talks like a friend texting: short, warm, starts the conversation, asks one thing at a time.
-- Carries the wisdom of the **Bhagavad Gita** (701 verses) and the **Valmiki Ramayana**, and quotes **only the real text**, with chapter and verse you can open.
-- Uses psychology the way a wise friend would: motivational interviewing, naming feelings, gently noticing thinking traps.
-- Keeps her own notes about the person, only from what they said, with Big Five and value readings that always show the evidence and how sure she is.
-- Never flatters, never claims to be human or divine, encourages real relationships, and points to real help in a crisis.
+- **Feels like texting a friend:** she writes first, usually answers in one short message, jokes, teases, and gets strict when you neglect sleep or food. Replies stream in as she writes.
+- **Shares your day:** send her a photo and she actually sees it and reacts to it.
+- **Remembers:** she rereads the recent conversation and keeps her own long-term notes (life, people, plans and what really happened, running jokes), built only from what you told her.
+- **Carries real wisdom, quoted exactly:** the **Bhagavad Gita** (701 verses) and the **Valmiki Ramayana** (18,976 passages, 9 key stories), with chapter and verse you can open under each reply.
+- **Uses psychology like a wise friend:** motivational interviewing, naming feelings, gently noticing thinking traps, and careful Big Five and value readings that always show the evidence and how sure she is.
+- **Honest by design:** never flatters, never claims to be human or divine, encourages real relationships, and points to real help in a crisis.
+- **Private:** password-protected (remembered on your own phone), with memory and photos in a separate EU database.
 
 <p align="center"><img src="docs/siya.png" alt="Siya on a phone: password screen, start of a chat, and a reply with the verses she used (sample messages)" width="820"></p>
 
@@ -52,11 +54,19 @@ The crowd, not random guessing, is the honest bar to beat. With real population 
 |---|---|
 | App | Python, Streamlit |
 | Study data | Supabase (EU), row-level security, no names stored |
-| AI | Gemini for the study's written portrait; Claude (Sonnet and Haiku) for Siya, with Gemini as fallback |
+| AI | Gemini for the study's written portrait; Claude Sonnet (replies) and Haiku (background tasks, photo notes) for Siya, with Gemini as automatic fallback |
 | Prediction | Multinomial logit (McFadden), Bayesian shrinkage, says-vs-does gaps |
 | Population norms | IPIP-FFM open dataset, 592,359 cleaned responses |
 
-Key files: `app.py` (study app) · `game.py`, `scenes.json` (the game) · `person.py`, `predict.py` (profile and predictions) · `analyze.py` (study results) · `me_private.py`, `siya_ai.py`, `gita.py`, `ramayana.py` (Siya).
+| Folder or file | What it does |
+|---|---|
+| `app.py` | The study web app |
+| `game.py`, `scenes.json` | The scenario game and its scenes |
+| `person.py`, `predict.py`, `prediction_test.json` | Building a profile and predicting choices |
+| `analyze.py`, `make_norms.py`, `norms.json` | Study analysis and population averages |
+| `me_private.py`, `siya_ai.py`, `siya_style.py`, `memory.py`, `photos.py` | Siya: chat, AI connection, design, memory, photos |
+| `gita.py`, `ramayana.py` | Exact verse lookup (the translations themselves stay private) |
+| `learning/` | My very first Python steps, kept as a record of where this started |
 
 ## Research it stands on
 
@@ -73,9 +83,11 @@ Target: a working prototype by **14 February 2027**.
 - [x] Game, profile, blind prediction test, live study app
 - [x] Real population averages, honest analysis against the crowd
 - [x] Siya: private companion with the Gita, the Ramayana and a psychology layer
+- [x] Siya: photos, long-term memory, streaming replies, friend-like personality
 - [ ] 20+ study players, then Gate 2: does ME beat the crowd?
 - [ ] Learn the game's weights from real data
-- [ ] Siya: voice, and a small invited circle of testers
+- [ ] Siya: voice conversations
+- [ ] Siya: a small invited circle of testers
 
 ---
 
